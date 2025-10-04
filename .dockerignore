@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+coverage
+npm-debug.log
+yarn-error.log
+.pnpm-store
+dist
+.env
+.DS_Store
+*.local
+.claude

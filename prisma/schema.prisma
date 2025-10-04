@@ -1,0 +1,194 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TryoutMode {
+  PRACTICE
+  SCHEDULED
+}
+
+enum SessionStatus {
+  ONGOING
+  SUBMITTED
+  EXPIRED
+}
+
+enum QuestionType {
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+  TRUE_FALSE
+}
+
+enum DifficultyLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum PickStrategy {
+  RANDOM
+  ADAPTIVE
+  ORDERED
+}
+
+model Role {
+  id    Int        @id @default(autoincrement())
+  name  String     @unique
+  users UserRole[]
+}
+
+model User {
+  id            BigInt        @id @default(autoincrement())
+  name          String
+  email         String        @unique
+  passwordHash  String
+  emailVerified Boolean       @default(false)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  roles         UserRole[]
+  sessions      ExamSession[]
+}
+
+model UserRole {
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId BigInt
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  roleId Int
+
+  @@id([userId, roleId])
+}
+
+model Subject {
+  id    Int            @id @default(autoincrement())
+  name  String         @unique
+  banks QuestionBank[]
+}
+
+model Category {
+  id          Int            @id @default(autoincrement())
+  name        String         @unique
+  description String?
+  banks       QuestionBank[]
+}
+
+model QuestionBank {
+  id         BigInt          @id @default(autoincrement())
+  subject    Subject?        @relation(fields: [subjectId], references: [id])
+  subjectId  Int?
+  category   Category?       @relation(fields: [categoryId], references: [id])
+  categoryId Int?
+  title      String
+  difficulty DifficultyLevel @default(MEDIUM)
+  isActive   Boolean         @default(true)
+  createdAt  DateTime        @default(now())
+  questions  Question[]
+  sets       TryoutSet[]
+}
+
+model Question {
+  id           BigInt            @id @default(autoincrement())
+  bank         QuestionBank      @relation(fields: [bankId], references: [id], onDelete: Cascade)
+  bankId       BigInt
+  stem         String
+  type         QuestionType
+  difficulty   Int?
+  scoreDefault Float             @default(1)
+  isActive     Boolean           @default(true)
+  choices      Choice[]
+  explanation  Explanation?
+  answers      ExamAnswer[]
+  sessionLinks SessionQuestion[]
+}
+
+model Choice {
+  id         BigInt       @id @default(autoincrement())
+  question   Question     @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  questionId BigInt
+  label      String
+  content    String
+  isCorrect  Boolean      @default(false)
+  orderNo    Int          @default(0)
+  answers    ExamAnswer[]
+}
+
+model Explanation {
+  question        Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  questionId      BigInt   @id
+  explanationText String
+  sourceRef       String?
+}
+
+model Tryout {
+  id               BigInt        @id @default(autoincrement())
+  title            String
+  description      String?
+  mode             TryoutMode    @default(PRACTICE)
+  startAt          DateTime?
+  endAt            DateTime?
+  durationMinutes  Int
+  shuffleQuestions Boolean       @default(true)
+  shuffleChoices   Boolean       @default(true)
+  isPublished      Boolean       @default(false)
+  sets             TryoutSet[]
+  sessions         ExamSession[]
+}
+
+model TryoutSet {
+  id           BigInt       @id @default(autoincrement())
+  tryout       Tryout       @relation(fields: [tryoutId], references: [id], onDelete: Cascade)
+  tryoutId     BigInt
+  bank         QuestionBank @relation(fields: [bankId], references: [id], onDelete: Cascade)
+  bankId       BigInt
+  pickCount    Int
+  pickStrategy PickStrategy @default(RANDOM)
+}
+
+model ExamSession {
+  id         BigInt            @id @default(autoincrement())
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     BigInt
+  tryout     Tryout            @relation(fields: [tryoutId], references: [id], onDelete: Cascade)
+  tryoutId   BigInt
+  startedAt  DateTime          @default(now())
+  finishedAt DateTime?
+  timeSpent  Int?
+  rawScore   Float?
+  finalScore Float?
+  status     SessionStatus     @default(ONGOING)
+  answers    ExamAnswer[]
+  questions  SessionQuestion[]
+
+  @@index([userId])
+  @@index([tryoutId])
+}
+
+model SessionQuestion {
+  id         BigInt      @id @default(autoincrement())
+  session    ExamSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sessionId  BigInt
+  question   Question    @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  questionId BigInt
+  position   Int
+
+  @@unique([sessionId, questionId])
+  @@unique([sessionId, position])
+}
+
+model ExamAnswer {
+  id           BigInt      @id @default(autoincrement())
+  session      ExamSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sessionId    BigInt
+  question     Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  questionId   BigInt
+  choice       Choice?     @relation(fields: [choiceId], references: [id], onDelete: SetNull)
+  choiceId     BigInt?
+  isCorrect    Boolean?
+  scoreAwarded Float?      @default(0)
+
+  @@unique([sessionId, questionId])
+}

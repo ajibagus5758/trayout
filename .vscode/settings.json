@@ -1,0 +1,22 @@
+{
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": {
+    "source.fixAll": "explicit",
+    "source.organizeImports": "explicit"
+  },
+  "files.eol": "\n",
+
+  // Prettier (opsional, kalau pakai)
+  "prettier.printWidth": 100,
+  "prettier.singleQuote": true,
+
+  // ESLint (opsional, kalau pakai)
+  "eslint.alwaysShowStatus": true,
+  "eslint.format.enable": true,
+
+  // Prisma
+  "[prisma]": { "editor.defaultFormatter": "Prisma.prisma" },
+
+  // TypeScript diagnostics
+  "typescript.tsserver.experimental.enableProjectDiagnostics": true
+}
